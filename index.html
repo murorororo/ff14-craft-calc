@@ -262,15 +262,49 @@
             text-align: center;
             padding: 20px;
         }
-        /* メモモーダル */
-        .memo-icon {
+        .recipe-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .recipe-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 6px;
+            margin-bottom: 8px;
             cursor: pointer;
-            font-size: 1.5em;
+            transition: background 0.2s;
+        }
+        .recipe-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .recipe-item-info {
+            flex: 1;
+        }
+        .recipe-item-name {
+            font-weight: bold;
+            color: #ffd700;
+        }
+        .recipe-item-materials {
+            font-size: 0.8em;
+            color: #888;
+            margin-top: 4px;
+        }
+        /* ヘッダーアイコン */
+        .header-icons {
+            display: inline-block;
             margin-left: 15px;
+        }
+        .header-icon {
+            cursor: pointer;
+            font-size: 0.8em;
+            margin-left: 10px;
             opacity: 0.8;
             transition: opacity 0.2s;
         }
-        .memo-icon:hover {
+        .header-icon:hover {
             opacity: 1;
         }
         .modal-overlay {
@@ -295,6 +329,11 @@
             width: 90%;
             max-width: 500px;
             border: 1px solid rgba(255,255,255,0.2);
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-large {
+            max-width: 600px;
         }
         .modal-header {
             display: flex;
@@ -417,6 +456,39 @@
             margin: 0 10px;
             color: #aaa;
         }
+        /* オートコンプリート */
+        .autocomplete-wrapper {
+            position: relative;
+        }
+        .autocomplete-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #1a1a2e;
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 6px;
+            max-height: 150px;
+            overflow-y: auto;
+            z-index: 100;
+            display: none;
+        }
+        .autocomplete-list.active {
+            display: block;
+        }
+        .autocomplete-item {
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+        .autocomplete-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .autocomplete-item .item-type {
+            font-size: 0.8em;
+            color: #888;
+            margin-left: 8px;
+        }
         .result-card {
             background: linear-gradient(135deg, rgba(255,215,0,0.1) 0%, rgba(255,215,0,0.05) 100%);
             border: 1px solid rgba(255,215,0,0.3);
@@ -462,15 +534,23 @@
 </head>
 <body>
     <div class="container">
-        <h1>🔨 FF14 クラフター利益計算ツール <span class="memo-icon" onclick="openMemo()" title="メモ">📝</span></h1>
+        <h1>🔨 FF14 クラフター利益計算ツール 
+            <span class="header-icons">
+                <span class="header-icon" onclick="openMemo()" title="メモ">📝</span>
+                <span class="header-icon" onclick="openBookmark()" title="ブックマーク">📁</span>
+                <span class="header-icon" onclick="openNpcManager()" title="NPC販売情報">🏪</span>
+                <span class="header-icon" onclick="openRecipeManager()" title="レシピ管理">📖</span>
+            </span>
+        </h1>
 
         <!-- 基本設定 -->
         <div class="card">
             <h2>📦 完成品設定</h2>
             <div class="input-row">
-                <div class="input-group">
+                <div class="input-group autocomplete-wrapper">
                     <label>完成品名（メモ用）</label>
-                    <input type="text" id="productName" placeholder="例: ハイミスリルインゴット">
+                    <input type="text" id="productName" placeholder="例: ハイミスリルインゴット" oninput="showRecipeAutocomplete(this)" onfocus="showRecipeAutocomplete(this)" onblur="hideAutocompleteDelayed(this)">
+                    <div class="autocomplete-list"></div>
                 </div>
                 <div class="input-group">
                     <label>売値（1個あたり）</label>
@@ -493,57 +573,6 @@
             <h2>🧱 素材リスト</h2>
             <div id="materialList"></div>
             <button class="btn btn-add" onclick="addMaterial()">＋ 素材を追加</button>
-        </div>
-
-        <!-- 保存機能 -->
-        <div class="card">
-            <h2>📁 ブックマーク</h2>
-            <div class="save-area">
-                <div class="input-row">
-                    <div class="input-group" style="flex: 1;">
-                        <label>保存名</label>
-                        <input type="text" id="saveName" placeholder="完成品名が自動入力されます">
-                    </div>
-                    <button class="btn btn-save" onclick="saveData()">💾 保存</button>
-                </div>
-            </div>
-            <div id="savedList" class="saved-list"></div>
-        </div>
-
-        <!-- NPC情報管理 -->
-        <div class="card">
-            <h2>🏪 NPC販売情報の管理</h2>
-            <div class="npc-register-form">
-                <h4>➕ 新規登録</h4>
-                <div class="input-row">
-                    <div class="input-group" style="flex: 2;">
-                        <label>素材名</label>
-                        <input type="text" id="npcItemName" placeholder="例: ヤクの乳">
-                    </div>
-                    <div class="input-group">
-                        <label>種別</label>
-                        <select id="npcItemType">
-                            <option value="npc">NPC販売あり</option>
-                            <option value="exchange">交換で入手可</option>
-                            <option value="none">NPC販売なし</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="input-row" id="npcPriceRow">
-                    <div class="input-group">
-                        <label>NPC価格（Gil）</label>
-                        <input type="text" inputmode="numeric" id="npcItemPrice" placeholder="例: 617" oninput="this.value = normalizeNumber(this.value)">
-                    </div>
-                </div>
-                <div class="input-row" id="npcExchangeRow" style="display: none;">
-                    <div class="input-group" style="flex: 1;">
-                        <label>交換手段メモ（任意）</label>
-                        <input type="text" id="npcExchangeNote" placeholder="例: スクリップ、バイカラージェム">
-                    </div>
-                </div>
-                <button class="btn btn-add" onclick="registerNpcItem()">登録</button>
-            </div>
-            <div class="npc-list" id="npcList"></div>
         </div>
 
         <!-- 計算結果 -->
@@ -583,6 +612,83 @@
             <div class="modal-footer">
                 <button class="btn btn-save" onclick="saveMemo()">保存</button>
             </div>
+        </div>
+    </div>
+
+    <!-- ブックマークモーダル -->
+    <div class="modal-overlay" id="bookmarkModal">
+        <div class="modal modal-large">
+            <div class="modal-header">
+                <h3>📁 ブックマーク</h3>
+                <button class="modal-close" onclick="closeBookmark()">✕</button>
+            </div>
+            <div class="save-area">
+                <div class="input-row">
+                    <div class="input-group" style="flex: 1;">
+                        <label>保存名</label>
+                        <input type="text" id="saveName" placeholder="完成品名が自動入力されます">
+                    </div>
+                    <button class="btn btn-save" onclick="saveData()">💾 保存</button>
+                </div>
+            </div>
+            <div id="savedList" class="saved-list"></div>
+        </div>
+    </div>
+
+    <!-- NPC管理モーダル -->
+    <div class="modal-overlay" id="npcModal">
+        <div class="modal modal-large">
+            <div class="modal-header">
+                <h3>🏪 NPC販売情報の管理</h3>
+                <button class="modal-close" onclick="closeNpcManager()">✕</button>
+            </div>
+            <div class="npc-register-form">
+                <h4>➕ 新規登録</h4>
+                <div class="input-row">
+                    <div class="input-group" style="flex: 2;">
+                        <label>素材名</label>
+                        <input type="text" id="npcItemName" placeholder="例: ヤクの乳">
+                    </div>
+                    <div class="input-group">
+                        <label>種別</label>
+                        <select id="npcItemType" onchange="toggleNpcFields()">
+                            <option value="npc">NPC販売あり</option>
+                            <option value="exchange">交換で入手可</option>
+                            <option value="none">NPC販売なし</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="input-row" id="npcPriceRow">
+                    <div class="input-group">
+                        <label>NPC価格（Gil）</label>
+                        <input type="text" inputmode="numeric" id="npcItemPrice" placeholder="例: 617" oninput="this.value = normalizeNumber(this.value)">
+                    </div>
+                </div>
+                <div class="input-row" id="npcExchangeRow" style="display: none;">
+                    <div class="input-group" style="flex: 1;">
+                        <label>交換手段メモ（任意）</label>
+                        <input type="text" id="npcExchangeNote" placeholder="例: スクリップ、バイカラージェム">
+                    </div>
+                </div>
+                <button class="btn btn-add" onclick="registerNpcItem()">登録</button>
+            </div>
+            <div class="npc-list" id="npcList"></div>
+        </div>
+    </div>
+
+    <!-- レシピ管理モーダル -->
+    <div class="modal-overlay" id="recipeModal">
+        <div class="modal modal-large">
+            <div class="modal-header">
+                <h3>📖 レシピ管理</h3>
+                <button class="modal-close" onclick="closeRecipeManager()">✕</button>
+            </div>
+            <div class="save-area">
+                <p style="color: #aaa; margin-bottom: 15px;">現在の入力内容をレシピとして保存できます</p>
+                <button class="btn btn-save" onclick="saveAsRecipe()">📖 現在の内容をレシピ保存</button>
+            </div>
+            <h4 style="color: #87ceeb; margin-top: 20px;">保存済みレシピ</h4>
+            <div class="recipe-list" id="recipeList"></div>
         </div>
     </div>
 
@@ -685,9 +791,10 @@
                         <button class="btn btn-remove" onclick="removeMaterial(${id})">削除</button>
                     </div>
                     <div class="material-inputs">
-                        <div class="input-group">
+                        <div class="input-group autocomplete-wrapper">
                             <label>素材名</label>
-                            <input type="text" class="mat-name" placeholder="例: ミスリル鉱" oninput="updateNpcInfo(this)">
+                            <input type="text" class="mat-name" placeholder="例: ミスリル鉱" oninput="updateNpcInfo(this); showAutocomplete(this)" onfocus="showAutocomplete(this)" onblur="hideAutocompleteDelayed(this)">
+                            <div class="autocomplete-list"></div>
                         </div>
                         <div class="input-group">
                             <label>必要数</label>
@@ -755,9 +862,10 @@
                         <button class="btn btn-remove" onclick="removeSubMaterial(${id})">削除</button>
                     </div>
                     <div class="material-inputs">
-                        <div class="input-group">
+                        <div class="input-group autocomplete-wrapper">
                             <label>素材名</label>
-                            <input type="text" class="sub-name" placeholder="例: 鉄鉱" oninput="updateNpcInfo(this)">
+                            <input type="text" class="sub-name" placeholder="例: 鉄鉱" oninput="updateNpcInfo(this); showAutocomplete(this)" onfocus="showAutocomplete(this)" onblur="hideAutocompleteDelayed(this)">
+                            <div class="autocomplete-list"></div>
                         </div>
                         <div class="input-group">
                             <label>必要数</label>
@@ -1063,6 +1171,7 @@
             });
             
             calculate();
+            closeBookmark();
         }
         
         // データを削除
@@ -1127,6 +1236,60 @@
             }
         }
 
+        // オートコンプリート表示
+        function showAutocomplete(input) {
+            const query = input.value.trim().toLowerCase();
+            const wrapper = input.closest('.autocomplete-wrapper');
+            const listEl = wrapper.querySelector('.autocomplete-list');
+            
+            if (!query) {
+                listEl.classList.remove('active');
+                return;
+            }
+            
+            const npcData = getNpcData();
+            const matches = Object.entries(npcData)
+                .filter(([name]) => name.toLowerCase().includes(query))
+                .slice(0, 8);  // 最大8件
+            
+            if (matches.length === 0) {
+                listEl.classList.remove('active');
+                return;
+            }
+            
+            listEl.innerHTML = matches.map(([name, info]) => {
+                let typeLabel = '';
+                if (info.type === 'npc') {
+                    typeLabel = `💡 ${info.price} Gil`;
+                } else if (info.type === 'exchange') {
+                    typeLabel = '🔄 交換';
+                } else {
+                    typeLabel = '✓ NPCなし';
+                }
+                return `<div class="autocomplete-item" onmousedown="selectAutocomplete(this, '${escapeHtml(name)}')">${escapeHtml(name)}<span class="item-type">${typeLabel}</span></div>`;
+            }).join('');
+            
+            listEl.classList.add('active');
+        }
+
+        // オートコンプリート選択
+        function selectAutocomplete(item, name) {
+            const wrapper = item.closest('.autocomplete-wrapper');
+            const input = wrapper.querySelector('input');
+            input.value = name;
+            wrapper.querySelector('.autocomplete-list').classList.remove('active');
+            updateNpcInfo(input);
+            calculate();
+        }
+
+        // オートコンプリートを遅延で非表示（クリックイベントを先に処理するため）
+        function hideAutocompleteDelayed(input) {
+            setTimeout(() => {
+                const wrapper = input.closest('.autocomplete-wrapper');
+                wrapper.querySelector('.autocomplete-list').classList.remove('active');
+            }, 200);
+        }
+
         // メモ機能
         function openMemo() {
             document.getElementById('memoModal').classList.add('active');
@@ -1143,22 +1306,231 @@
             alert('メモを保存しました！');
         }
 
+        // ブックマーク機能
+        function openBookmark() {
+            document.getElementById('bookmarkModal').classList.add('active');
+            loadSavedList();
+        }
+
+        function closeBookmark() {
+            document.getElementById('bookmarkModal').classList.remove('active');
+        }
+
+        // NPC管理機能
+        function openNpcManager() {
+            document.getElementById('npcModal').classList.add('active');
+            loadNpcList();
+        }
+
+        function closeNpcManager() {
+            document.getElementById('npcModal').classList.remove('active');
+        }
+
         // NPC登録種別切り替え
-        document.getElementById('npcItemType').addEventListener('change', function() {
+        function toggleNpcFields() {
+            const type = document.getElementById('npcItemType').value;
             const priceRow = document.getElementById('npcPriceRow');
             const exchangeRow = document.getElementById('npcExchangeRow');
             
-            if (this.value === 'npc') {
+            if (type === 'npc') {
                 priceRow.style.display = 'flex';
                 exchangeRow.style.display = 'none';
-            } else if (this.value === 'exchange') {
+            } else if (type === 'exchange') {
                 priceRow.style.display = 'none';
                 exchangeRow.style.display = 'flex';
             } else {
                 priceRow.style.display = 'none';
                 exchangeRow.style.display = 'none';
             }
-        });
+        }
+
+        // レシピ管理機能
+        function openRecipeManager() {
+            document.getElementById('recipeModal').classList.add('active');
+            loadRecipeList();
+        }
+
+        function closeRecipeManager() {
+            document.getElementById('recipeModal').classList.remove('active');
+        }
+
+        // レシピを取得
+        function getRecipes() {
+            return JSON.parse(localStorage.getItem('ff14Recipes') || '{}');
+        }
+
+        // 現在の入力をレシピとして保存
+        function saveAsRecipe() {
+            const productName = document.getElementById('productName').value.trim();
+            if (!productName) {
+                alert('完成品名を入力してください');
+                return;
+            }
+
+            const recipe = {
+                productName: productName,
+                sellPrice: document.getElementById('sellPrice').value,
+                productYield: document.getElementById('productYield').value,
+                materials: []
+            };
+
+            document.querySelectorAll('.material-item').forEach(mat => {
+                const matData = {
+                    name: mat.querySelector('.mat-name')?.value || '',
+                    qty: mat.querySelector('.mat-qty').value,
+                    craft: mat.querySelector('.craft-check').checked,
+                    yield: mat.querySelector('.craft-yield')?.value || '1',
+                    subMaterials: []
+                };
+
+                mat.querySelectorAll('.sub-material-item').forEach(sub => {
+                    matData.subMaterials.push({
+                        name: sub.querySelector('.sub-name')?.value || '',
+                        qty: sub.querySelector('.sub-qty').value
+                    });
+                });
+
+                recipe.materials.push(matData);
+            });
+
+            const recipes = getRecipes();
+            recipes[productName] = recipe;
+            localStorage.setItem('ff14Recipes', JSON.stringify(recipes));
+
+            loadRecipeList();
+            alert(`「${productName}」をレシピとして保存しました！`);
+        }
+
+        // レシピ一覧を表示
+        function loadRecipeList() {
+            const list = document.getElementById('recipeList');
+            const recipes = getRecipes();
+            const items = Object.entries(recipes);
+
+            if (items.length === 0) {
+                list.innerHTML = '<div class="no-saved">保存されたレシピはありません</div>';
+                return;
+            }
+
+            list.innerHTML = items.map(([name, recipe]) => {
+                const materialNames = recipe.materials.map(m => m.name || '(素材)').join(', ');
+                return `
+                    <div class="recipe-item" onclick="loadRecipe('${escapeHtml(name)}')">
+                        <div class="recipe-item-info">
+                            <div class="recipe-item-name">${escapeHtml(name)}</div>
+                            <div class="recipe-item-materials">${escapeHtml(materialNames)}</div>
+                        </div>
+                        <button class="btn btn-remove" onclick="event.stopPropagation(); deleteRecipe('${escapeHtml(name)}')">削除</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // レシピを読み込み
+        function loadRecipe(name) {
+            const recipes = getRecipes();
+            const recipe = recipes[name];
+            if (!recipe) return;
+
+            // 基本情報を復元
+            document.getElementById('productName').value = recipe.productName || '';
+            document.getElementById('sellPrice').value = recipe.sellPrice || '0';
+            document.getElementById('productYield').value = recipe.productYield || '1';
+
+            // 素材リストをクリア
+            document.getElementById('materialList').innerHTML = '';
+            materialId = 0;
+            subMaterialId = 0;
+
+            // 素材を復元（価格は空）
+            recipe.materials.forEach(matData => {
+                addMaterial();
+                const mat = document.querySelector('.material-item:last-child');
+                mat.querySelector('.mat-name').value = matData.name || '';
+                mat.querySelector('.mat-qty').value = matData.qty || '1';
+                mat.querySelector('.mat-price').value = '';  // 価格は空
+
+                // NPC情報を更新
+                const nameInput = mat.querySelector('.mat-name');
+                if (nameInput.value) {
+                    updateNpcInfo(nameInput);
+                }
+
+                if (matData.craft) {
+                    mat.querySelector('.craft-check').checked = true;
+                    const id = mat.id.replace('material-', '');
+                    toggleCraft(parseInt(id));
+                    mat.querySelector('.craft-yield').value = matData.yield || '1';
+
+                    // 下位素材をクリアして再構築
+                    const subList = mat.querySelector('.sub-material-list');
+                    subList.innerHTML = '';
+
+                    matData.subMaterials.forEach(subData => {
+                        addSubMaterial(parseInt(id));
+                        const sub = subList.querySelector('.sub-material-item:last-child');
+                        sub.querySelector('.sub-name').value = subData.name || '';
+                        sub.querySelector('.sub-qty').value = subData.qty || '1';
+                        sub.querySelector('.sub-price').value = '';  // 価格は空
+
+                        // NPC情報を更新
+                        const subNameInput = sub.querySelector('.sub-name');
+                        if (subNameInput.value) {
+                            updateNpcInfo(subNameInput);
+                        }
+                    });
+                }
+            });
+
+            calculate();
+            closeRecipeManager();
+        }
+
+        // レシピを削除
+        function deleteRecipe(name) {
+            if (!confirm(`「${name}」を削除しますか？`)) return;
+
+            const recipes = getRecipes();
+            delete recipes[name];
+            localStorage.setItem('ff14Recipes', JSON.stringify(recipes));
+
+            loadRecipeList();
+        }
+
+        // レシピのオートコンプリート
+        function showRecipeAutocomplete(input) {
+            const query = input.value.trim().toLowerCase();
+            const wrapper = input.closest('.autocomplete-wrapper');
+            const listEl = wrapper.querySelector('.autocomplete-list');
+
+            if (!query) {
+                listEl.classList.remove('active');
+                return;
+            }
+
+            const recipes = getRecipes();
+            const matches = Object.keys(recipes)
+                .filter(name => name.toLowerCase().includes(query))
+                .slice(0, 8);
+
+            if (matches.length === 0) {
+                listEl.classList.remove('active');
+                return;
+            }
+
+            listEl.innerHTML = matches.map(name => {
+                return `<div class="autocomplete-item" onmousedown="selectRecipeAutocomplete('${escapeHtml(name)}')">${escapeHtml(name)}<span class="item-type">📖 レシピ</span></div>`;
+            }).join('');
+
+            listEl.classList.add('active');
+        }
+
+        // レシピを選択
+        function selectRecipeAutocomplete(name) {
+            loadRecipe(name);
+            const wrapper = document.getElementById('productName').closest('.autocomplete-wrapper');
+            wrapper.querySelector('.autocomplete-list').classList.remove('active');
+        }
 
         // NPC素材を登録
         function registerNpcItem() {
