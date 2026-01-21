@@ -262,6 +262,161 @@
             text-align: center;
             padding: 20px;
         }
+        /* メモモーダル */
+        .memo-icon {
+            cursor: pointer;
+            font-size: 1.5em;
+            margin-left: 15px;
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+        .memo-icon:hover {
+            opacity: 1;
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal {
+            background: #1a1a2e;
+            border-radius: 12px;
+            padding: 20px;
+            width: 90%;
+            max-width: 500px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .modal-header h3 {
+            margin: 0;
+            color: #ffd700;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 1.5em;
+            cursor: pointer;
+            padding: 0;
+            line-height: 1;
+        }
+        .modal textarea {
+            width: 100%;
+            height: 200px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 6px;
+            padding: 10px;
+            color: #fff;
+            font-size: 1em;
+            resize: vertical;
+        }
+        .modal textarea:focus {
+            outline: none;
+            border-color: #ffd700;
+        }
+        .modal-footer {
+            margin-top: 15px;
+            text-align: right;
+        }
+        /* NPC情報表示 */
+        .npc-info {
+            font-size: 0.85em;
+            margin-top: 8px;
+            padding: 6px 10px;
+            border-radius: 4px;
+        }
+        .npc-info.has-npc {
+            background: rgba(80, 200, 120, 0.2);
+            color: #50c878;
+        }
+        .npc-info.has-npc.cheaper {
+            background: rgba(80, 200, 120, 0.3);
+            border: 1px solid #50c878;
+        }
+        .npc-info.no-npc {
+            background: rgba(255,255,255,0.1);
+            color: #aaa;
+        }
+        .npc-info.has-exchange {
+            background: rgba(135, 206, 235, 0.2);
+            color: #87ceeb;
+        }
+        .npc-info.unknown {
+            background: rgba(255,255,255,0.05);
+            color: #666;
+        }
+        .npc-info a {
+            color: inherit;
+            text-decoration: underline;
+        }
+        .npc-info a:hover {
+            opacity: 0.8;
+        }
+        /* NPC管理 */
+        .npc-manage-btn {
+            background: #2c5282;
+            color: white;
+            margin-left: 10px;
+        }
+        .npc-manage-btn:hover {
+            background: #2b4a6f;
+        }
+        .npc-register-form {
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        .npc-register-form h4 {
+            margin: 0 0 15px 0;
+            color: #87ceeb;
+        }
+        .npc-register-form select {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 6px;
+            padding: 10px;
+            color: #fff;
+            font-size: 1em;
+        }
+        .npc-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+        .npc-list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 4px;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+        .npc-list-item .item-name {
+            flex: 1;
+        }
+        .npc-list-item .item-status {
+            margin: 0 10px;
+            color: #aaa;
+        }
         .result-card {
             background: linear-gradient(135deg, rgba(255,215,0,0.1) 0%, rgba(255,215,0,0.05) 100%);
             border: 1px solid rgba(255,215,0,0.3);
@@ -307,7 +462,7 @@
 </head>
 <body>
     <div class="container">
-        <h1>🔨 FF14 クラフター利益計算ツール</h1>
+        <h1>🔨 FF14 クラフター利益計算ツール <span class="memo-icon" onclick="openMemo()" title="メモ">📝</span></h1>
 
         <!-- 基本設定 -->
         <div class="card">
@@ -355,6 +510,42 @@
             <div id="savedList" class="saved-list"></div>
         </div>
 
+        <!-- NPC情報管理 -->
+        <div class="card">
+            <h2>🏪 NPC販売情報の管理</h2>
+            <div class="npc-register-form">
+                <h4>➕ 新規登録</h4>
+                <div class="input-row">
+                    <div class="input-group" style="flex: 2;">
+                        <label>素材名</label>
+                        <input type="text" id="npcItemName" placeholder="例: ヤクの乳">
+                    </div>
+                    <div class="input-group">
+                        <label>種別</label>
+                        <select id="npcItemType">
+                            <option value="npc">NPC販売あり</option>
+                            <option value="exchange">交換で入手可</option>
+                            <option value="none">NPC販売なし</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="input-row" id="npcPriceRow">
+                    <div class="input-group">
+                        <label>NPC価格（Gil）</label>
+                        <input type="text" inputmode="numeric" id="npcItemPrice" placeholder="例: 617" oninput="this.value = normalizeNumber(this.value)">
+                    </div>
+                </div>
+                <div class="input-row" id="npcExchangeRow" style="display: none;">
+                    <div class="input-group" style="flex: 1;">
+                        <label>交換手段メモ（任意）</label>
+                        <input type="text" id="npcExchangeNote" placeholder="例: スクリップ、バイカラージェム">
+                    </div>
+                </div>
+                <button class="btn btn-add" onclick="registerNpcItem()">登録</button>
+            </div>
+            <div class="npc-list" id="npcList"></div>
+        </div>
+
         <!-- 計算結果 -->
         <div class="card result-card">
             <h2>💰 計算結果（製作1回あたり）</h2>
@@ -381,9 +572,90 @@
         </div>
     </div>
 
+    <!-- メモモーダル -->
+    <div class="modal-overlay" id="memoModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>📝 メモ</h3>
+                <button class="modal-close" onclick="closeMemo()">✕</button>
+            </div>
+            <textarea id="memoText" placeholder="自由にメモを残せます&#10;例: 最新飯素材全登録済み、パッチ7.2対応"></textarea>
+            <div class="modal-footer">
+                <button class="btn btn-save" onclick="saveMemo()">保存</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         let materialId = 0;
         let subMaterialId = 0;
+
+        // 初期NPC素材データベース
+        const defaultNpcData = {
+            'ヤクの乳': { type: 'npc', price: 617 },
+            'フリントコーン': { type: 'exchange', note: 'スクリップ系' },
+            'オウヴィボスの乳': { type: 'exchange', note: 'バイカラージェム' },
+            '紫電の霊砂': { type: 'exchange', note: 'スクリップ系' },
+            'イヨラエキス': { type: 'exchange', note: '数理' },
+            'タンブルクラブの枯草': { type: 'exchange', note: 'バイカラージェム' },
+            'トラルコーンオイル': { type: 'none' },
+            'パームシュガー': { type: 'none' },
+            'パームシロップ': { type: 'none' },
+            '発酵バター': { type: 'none' },
+            'ファイアクラスター': { type: 'none' },
+            'ウォータークラスター': { type: 'none' },
+            '大聖水': { type: 'none' },
+            'ウィンドパセリ': { type: 'none' },
+            'ライトニングクラスター': { type: 'none' },
+            'コザマル・カモミール': { type: 'none' },
+            'ウィンドローレル': { type: 'none' },
+            'ユーカリ': { type: 'none' },
+            'ヤクテル天然水': { type: 'none' },
+            'パールグラス': { type: 'none' },
+            'トラルコーン': { type: 'none' },
+            'ファイアクリスタル': { type: 'none' }
+        };
+
+        // ユーザー追加のNPC素材データを読み込み
+        function getNpcData() {
+            const userData = JSON.parse(localStorage.getItem('ff14NpcData') || '{}');
+            return { ...defaultNpcData, ...userData };
+        }
+
+        // NPC情報を取得
+        function getNpcInfo(itemName) {
+            const npcData = getNpcData();
+            return npcData[itemName] || null;
+        }
+
+        // NPC情報の表示HTMLを生成
+        function getNpcInfoHtml(itemName, marketPrice) {
+            const info = getNpcInfo(itemName);
+            const lodestoneUrl = `https://jp.finalfantasyxiv.com/lodestone/playguide/db/item/?q=${encodeURIComponent(itemName)}`;
+            
+            if (!info) {
+                return `<div class="npc-info unknown">❓ NPC情報なし</div>`;
+            }
+            
+            if (info.type === 'npc') {
+                const npcPrice = info.price;
+                const isCheaper = npcPrice < marketPrice;
+                const cheaperClass = isCheaper ? ' cheaper' : '';
+                const cheaperText = isCheaper ? ' ← こっち！' : '';
+                return `<div class="npc-info has-npc${cheaperClass}">💡 NPC販売: ${npcPrice.toLocaleString()} Gil${cheaperText}</div>`;
+            }
+            
+            if (info.type === 'exchange') {
+                const note = info.note ? `（${info.note}）` : '';
+                return `<div class="npc-info has-exchange">🔄 交換で入手可${note} <a href="${lodestoneUrl}" target="_blank">詳細🔗</a></div>`;
+            }
+            
+            if (info.type === 'none') {
+                return `<div class="npc-info no-npc">✓ NPC販売なし</div>`;
+            }
+            
+            return '';
+        }
 
         // 全角数字を半角に変換
         function toHalfWidth(str) {
@@ -415,7 +687,7 @@
                     <div class="material-inputs">
                         <div class="input-group">
                             <label>素材名</label>
-                            <input type="text" placeholder="例: ミスリル鉱">
+                            <input type="text" class="mat-name" placeholder="例: ミスリル鉱" oninput="updateNpcInfo(this)">
                         </div>
                         <div class="input-group">
                             <label>必要数</label>
@@ -423,9 +695,10 @@
                         </div>
                         <div class="input-group">
                             <label>マケボ単価</label>
-                            <input type="text" inputmode="numeric" class="mat-price" value="0" oninput="this.value = normalizeNumber(this.value); calculate()">
+                            <input type="text" inputmode="numeric" class="mat-price" value="0" oninput="this.value = normalizeNumber(this.value); calculate(); updateNpcInfoByPrice(this)">
                         </div>
                     </div>
+                    <div class="npc-info-area"></div>
                     <div class="cost-display">
                         購入コスト: <span class="buy-cost">0</span> Gil
                     </div>
@@ -484,7 +757,7 @@
                     <div class="material-inputs">
                         <div class="input-group">
                             <label>素材名</label>
-                            <input type="text" placeholder="例: 鉄鉱">
+                            <input type="text" class="sub-name" placeholder="例: 鉄鉱" oninput="updateNpcInfo(this)">
                         </div>
                         <div class="input-group">
                             <label>必要数</label>
@@ -492,9 +765,10 @@
                         </div>
                         <div class="input-group">
                             <label>マケボ単価</label>
-                            <input type="text" inputmode="numeric" class="sub-price" value="0" oninput="this.value = normalizeNumber(this.value); calculate()">
+                            <input type="text" inputmode="numeric" class="sub-price" value="0" oninput="this.value = normalizeNumber(this.value); calculate(); updateNpcInfoByPrice(this)">
                         </div>
                     </div>
+                    <div class="npc-info-area"></div>
                 </div>
             `;
             list.insertAdjacentHTML('beforeend', html);
@@ -803,6 +1077,149 @@
             
             addMaterial();
         }
+
+        // NPC情報を更新（素材名入力時）
+        function updateNpcInfo(input) {
+            const itemName = input.value.trim();
+            const materialItem = input.closest('.material-item') || input.closest('.sub-material-item');
+            const npcInfoArea = materialItem.querySelector('.npc-info-area');
+            const priceInput = materialItem.querySelector('.mat-price') || materialItem.querySelector('.sub-price');
+            const marketPrice = parseInt(priceInput.value) || 0;
+            
+            if (itemName) {
+                npcInfoArea.innerHTML = getNpcInfoHtml(itemName, marketPrice);
+            } else {
+                npcInfoArea.innerHTML = '';
+            }
+        }
+
+        // NPC情報を更新（価格入力時）
+        function updateNpcInfoByPrice(input) {
+            const materialItem = input.closest('.material-item') || input.closest('.sub-material-item');
+            const nameInput = materialItem.querySelector('.mat-name') || materialItem.querySelector('.sub-name');
+            if (nameInput && nameInput.value.trim()) {
+                updateNpcInfo(nameInput);
+            }
+        }
+
+        // メモ機能
+        function openMemo() {
+            document.getElementById('memoModal').classList.add('active');
+            document.getElementById('memoText').value = localStorage.getItem('ff14CraftMemo') || '';
+        }
+
+        function closeMemo() {
+            document.getElementById('memoModal').classList.remove('active');
+        }
+
+        function saveMemo() {
+            localStorage.setItem('ff14CraftMemo', document.getElementById('memoText').value);
+            closeMemo();
+            alert('メモを保存しました！');
+        }
+
+        // NPC登録種別切り替え
+        document.getElementById('npcItemType').addEventListener('change', function() {
+            const priceRow = document.getElementById('npcPriceRow');
+            const exchangeRow = document.getElementById('npcExchangeRow');
+            
+            if (this.value === 'npc') {
+                priceRow.style.display = 'flex';
+                exchangeRow.style.display = 'none';
+            } else if (this.value === 'exchange') {
+                priceRow.style.display = 'none';
+                exchangeRow.style.display = 'flex';
+            } else {
+                priceRow.style.display = 'none';
+                exchangeRow.style.display = 'none';
+            }
+        });
+
+        // NPC素材を登録
+        function registerNpcItem() {
+            const name = document.getElementById('npcItemName').value.trim();
+            const type = document.getElementById('npcItemType').value;
+            
+            if (!name) {
+                alert('素材名を入力してください');
+                return;
+            }
+            
+            const userData = JSON.parse(localStorage.getItem('ff14NpcData') || '{}');
+            
+            if (type === 'npc') {
+                const price = parseInt(document.getElementById('npcItemPrice').value) || 0;
+                if (price <= 0) {
+                    alert('NPC価格を入力してください');
+                    return;
+                }
+                userData[name] = { type: 'npc', price: price };
+            } else if (type === 'exchange') {
+                const note = document.getElementById('npcExchangeNote').value.trim();
+                userData[name] = { type: 'exchange', note: note };
+            } else {
+                userData[name] = { type: 'none' };
+            }
+            
+            localStorage.setItem('ff14NpcData', JSON.stringify(userData));
+            
+            // 入力欄をクリア
+            document.getElementById('npcItemName').value = '';
+            document.getElementById('npcItemPrice').value = '';
+            document.getElementById('npcExchangeNote').value = '';
+            
+            loadNpcList();
+            alert(`「${name}」を登録しました！`);
+        }
+
+        // NPC素材リストを表示
+        function loadNpcList() {
+            const list = document.getElementById('npcList');
+            const npcData = getNpcData();
+            const items = Object.entries(npcData).sort((a, b) => a[0].localeCompare(b[0], 'ja'));
+            
+            if (items.length === 0) {
+                list.innerHTML = '<div class="no-saved">登録された素材はありません</div>';
+                return;
+            }
+            
+            list.innerHTML = items.map(([name, info]) => {
+                let status = '';
+                if (info.type === 'npc') {
+                    status = `💡 ${info.price.toLocaleString()} Gil`;
+                } else if (info.type === 'exchange') {
+                    status = `🔄 交換${info.note ? `（${info.note}）` : ''}`;
+                } else {
+                    status = '✓ なし';
+                }
+                
+                const isUserData = !defaultNpcData[name];
+                const deleteBtn = isUserData ? 
+                    `<button class="btn btn-remove" onclick="deleteNpcItem('${escapeHtml(name)}')">削除</button>` : '';
+                
+                return `
+                    <div class="npc-list-item">
+                        <span class="item-name">${escapeHtml(name)}</span>
+                        <span class="item-status">${status}</span>
+                        ${deleteBtn}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // NPC素材を削除
+        function deleteNpcItem(name) {
+            if (!confirm(`「${name}」を削除しますか？`)) return;
+            
+            const userData = JSON.parse(localStorage.getItem('ff14NpcData') || '{}');
+            delete userData[name];
+            localStorage.setItem('ff14NpcData', JSON.stringify(userData));
+            
+            loadNpcList();
+        }
+
+        // 初期化時にNPCリストも読み込み
+        loadNpcList();
     </script>
 </body>
 </html>
