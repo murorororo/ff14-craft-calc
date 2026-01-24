@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FF14 クラフター計算・調達ツール</title>
+    <title>FF14 クラフター利益計算ツール</title>
     <style>
         * {
             box-sizing: border-box;
@@ -532,6 +532,25 @@
         }
         .procurement-input-row {
             margin-top: 10px;
+        }
+        .input-group-dc {
+            flex: 0 0 110px;
+        }
+        .input-group-world {
+            flex: 0 0 120px;
+        }
+        .listing-dc-select, .listing-world-select {
+            width: 100%;
+            padding: 10px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 6px;
+            color: white;
+            font-size: 0.9em;
+        }
+        .listing-dc-select option, .listing-world-select option {
+            background: #2d3748;
+            color: white;
         }
         .procurement-result {
             margin-top: 10px;
@@ -1118,6 +1137,64 @@
         let procurementListingId = 0;
         let procurementData = null;  // 調達計画用データ
 
+        // 日本DC/ワールドデータ
+        const jpDataCenters = {
+            'Elemental': ['Aegis', 'Atomos', 'Carbuncle', 'Garuda', 'Gungnir', 'Kujata', 'Tonberry', 'Typhon'],
+            'Gaia': ['Alexander', 'Bahamut', 'Durandal', 'Fenrir', 'Ifrit', 'Ridill', 'Tiamat', 'Ultima'],
+            'Mana': ['Anima', 'Asura', 'Chocobo', 'Hades', 'Ixion', 'Masamune', 'Pandaemonium', 'Titan'],
+            'Meteor': ['Belias', 'Mandragora', 'Ramuh', 'Shinryu', 'Unicorn', 'Valefor', 'Yojimbo', 'Zeromus']
+        };
+
+        // 選択中のDC/ワールドを保持
+        let selectedDC = localStorage.getItem('ff14ProcurementDC') || 'Elemental';
+        let selectedWorld = localStorage.getItem('ff14ProcurementWorld') || 'Aegis';
+
+        // DC選択時にワールドリストを更新
+        function updateWorldSelect(selectEl) {
+            selectedDC = selectEl.value;
+            localStorage.setItem('ff14ProcurementDC', selectedDC);
+            
+            // 同じ行のワールドセレクトを更新
+            const row = selectEl.closest('.procurement-input-row');
+            const worldSelect = row.querySelector('.listing-world-select');
+            updateWorldOptions(worldSelect, selectedDC);
+        }
+
+        // ワールドセレクトのオプションを更新
+        function updateWorldOptions(worldSelect, dc) {
+            const worlds = jpDataCenters[dc] || [];
+            worldSelect.innerHTML = worlds.map(w => 
+                `<option value="${w}" ${w === selectedWorld ? 'selected' : ''}>${w}</option>`
+            ).join('');
+            
+            // 選択中のワールドがこのDCにない場合、最初のワールドを選択
+            if (!worlds.includes(selectedWorld)) {
+                selectedWorld = worlds[0];
+                worldSelect.value = selectedWorld;
+            }
+        }
+
+        // ワールド選択時
+        function onWorldSelect(selectEl) {
+            selectedWorld = selectEl.value;
+            localStorage.setItem('ff14ProcurementWorld', selectedWorld);
+        }
+
+        // DCセレクトのHTMLを生成
+        function getDCSelectHTML() {
+            return Object.keys(jpDataCenters).map(dc => 
+                `<option value="${dc}" ${dc === selectedDC ? 'selected' : ''}>${dc}</option>`
+            ).join('');
+        }
+
+        // ワールドセレクトのHTMLを生成
+        function getWorldSelectHTML() {
+            const worlds = jpDataCenters[selectedDC] || [];
+            return worlds.map(w => 
+                `<option value="${w}" ${w === selectedWorld ? 'selected' : ''}>${w}</option>`
+            ).join('');
+        }
+
         // ページ切り替え
         function startProcurement() {
             // 利益計算ページのデータを収集
@@ -1273,8 +1350,15 @@
                         </div>
                         <div class="procurement-listings" id="proc-listings-${matId}"></div>
                         <div class="input-row procurement-input-row">
-                            <div class="input-group">
-                                <input type="text" class="listing-world" placeholder="ワールド名">
+                            <div class="input-group input-group-dc">
+                                <select class="listing-dc-select" onchange="updateWorldSelect(this)">
+                                    ${getDCSelectHTML()}
+                                </select>
+                            </div>
+                            <div class="input-group input-group-world">
+                                <select class="listing-world-select" onchange="onWorldSelect(this)">
+                                    ${getWorldSelectHTML()}
+                                </select>
                             </div>
                             <div class="input-group">
                                 <input type="text" inputmode="numeric" class="listing-price" placeholder="単価" oninput="this.value = normalizeNumber(this.value)">
@@ -1305,19 +1389,18 @@
         // 調達先を追加
         function addProcurementListing(btn, materialName) {
             const row = btn.closest('.procurement-input-row');
-            const world = row.querySelector('.listing-world').value.trim();
+            const world = row.querySelector('.listing-world-select').value;
             const price = parseInt(row.querySelector('.listing-price').value) || 0;
             const qty = parseInt(row.querySelector('.listing-qty').value) || 0;
             
-            if (!world || price <= 0 || qty <= 0) {
-                alert('ワールド名、単価、個数を入力してください');
+            if (price <= 0 || qty <= 0) {
+                alert('単価と個数を入力してください');
                 return;
             }
             
             addProcurementListingDirect(materialName, world, price, qty);
             
-            // 入力欄をクリア
-            row.querySelector('.listing-world').value = '';
+            // 単価と個数だけクリア（DC/ワールドはそのまま）
             row.querySelector('.listing-price').value = '';
             row.querySelector('.listing-qty').value = '';
             
