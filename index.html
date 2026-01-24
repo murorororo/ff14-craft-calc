@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FF14 クラフター利益計算ツール</title>
+    <title>FF14 クラフター計算・調達ツール</title>
     <style>
         * {
             box-sizing: border-box;
@@ -307,6 +307,309 @@
         .header-icon:hover {
             opacity: 1;
         }
+        /* 調達機能 */
+        .btn-procurement {
+            background: #2c5282;
+            color: white;
+            padding: 8px 12px;
+            font-size: 1em;
+            align-self: flex-end;
+            margin-bottom: 0;
+        }
+        .btn-procurement:hover {
+            background: #2b4a6f;
+        }
+        .btn-procurement.active {
+            background: #50c878;
+        }
+        .procurement-area {
+            margin-top: 10px;
+            padding: 12px;
+            background: rgba(44, 82, 130, 0.2);
+            border: 1px solid rgba(44, 82, 130, 0.4);
+            border-radius: 6px;
+        }
+        .procurement-area.hidden {
+            display: none;
+        }
+        .procurement-listings {
+            margin-bottom: 10px;
+        }
+        .procurement-listing {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            padding: 8px 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 4px;
+            margin-bottom: 6px;
+            font-size: 0.9em;
+        }
+        .procurement-listing.selected {
+            background: rgba(80, 200, 120, 0.2);
+            border: 1px solid #50c878;
+        }
+        .procurement-listing.not-needed {
+            opacity: 0.5;
+        }
+        .procurement-listing .listing-info {
+            flex: 1;
+        }
+        .procurement-listing .listing-status {
+            font-size: 0.85em;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+        .procurement-listing .listing-status.use {
+            background: rgba(80, 200, 120, 0.3);
+            color: #50c878;
+        }
+        .procurement-listing .listing-status.skip {
+            background: rgba(255,107,107,0.2);
+            color: #ff6b6b;
+        }
+        .procurement-input-row {
+            margin-bottom: 0;
+        }
+        .procurement-result {
+            margin-top: 10px;
+            padding: 8px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        .procurement-result.shortage {
+            background: rgba(255,107,107,0.2);
+            border: 1px solid rgba(255,107,107,0.4);
+            color: #ff6b6b;
+        }
+        .procurement-comparison {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .comparison-option {
+            flex: 1;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+        .comparison-option.mode-option {
+            background: rgba(255,255,255,0.05);
+            border-color: rgba(255,255,255,0.2);
+        }
+        .comparison-option.mode-option:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .comparison-option.mode-selected {
+            background: rgba(80, 200, 120, 0.2);
+            border-color: #50c878;
+        }
+        .option-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .option-detail {
+            font-size: 0.9em;
+            color: #aaa;
+        }
+        .mode-selected .option-detail {
+            color: #ccc;
+        }
+        .comparison-diff {
+            text-align: center;
+            color: #ffd700;
+            font-size: 0.9em;
+        }
+        .procurement-summary {
+            color: #50c878;
+        }
+        /* ページ切り替え */
+        .page {
+            display: block;
+        }
+        .page.hidden {
+            display: none;
+        }
+        .btn-procurement-start {
+            width: 100%;
+            margin-top: 15px;
+            padding: 15px;
+            font-size: 1.1em;
+            background: linear-gradient(135deg, #2c5282 0%, #1a365d 100%);
+        }
+        .btn-procurement-start:hover {
+            background: linear-gradient(135deg, #3182ce 0%, #2c5282 100%);
+        }
+        .procurement-summary-card {
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .procurement-material-item {
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 3px solid #4a9eff;
+        }
+        .procurement-material-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .procurement-material-header h4 {
+            margin: 0;
+            color: #87ceeb;
+        }
+        .procurement-material-counts {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .procurement-material-need {
+            background: rgba(74, 158, 255, 0.2);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .procurement-material-stock {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .stock-input {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 4px;
+            color: white;
+            padding: 4px 8px;
+            text-align: center;
+        }
+        .procurement-material-tobuy {
+            background: rgba(255, 215, 0, 0.2);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            color: #ffd700;
+        }
+        .procurement-listing {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            padding: 8px 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 4px;
+            margin-bottom: 6px;
+            font-size: 0.9em;
+        }
+        .procurement-listing.selected {
+            background: rgba(80, 200, 120, 0.2);
+            border: 1px solid #50c878;
+        }
+        .procurement-listing.not-needed {
+            opacity: 0.5;
+        }
+        .procurement-listing .listing-info {
+            flex: 1;
+        }
+        .procurement-listing .listing-status {
+            font-size: 0.85em;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+        .procurement-listing .listing-status.use {
+            background: rgba(80, 200, 120, 0.3);
+            color: #50c878;
+        }
+        .procurement-listing .listing-status.skip {
+            background: rgba(255,107,107,0.2);
+            color: #ff6b6b;
+        }
+        .procurement-input-row {
+            margin-top: 10px;
+        }
+        .procurement-result {
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        .procurement-result.shortage {
+            background: rgba(255,107,107,0.2);
+            border: 1px solid rgba(255,107,107,0.4);
+            color: #ff6b6b;
+        }
+        .shopping-list-card {
+            background: rgba(80, 200, 120, 0.1);
+            border: 1px solid rgba(80, 200, 120, 0.3);
+        }
+        .shopping-list-card h2 {
+            color: #50c878;
+        }
+        .shopping-world-group {
+            margin-bottom: 15px;
+        }
+        .shopping-world-name {
+            color: #ffd700;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .shopping-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .shopping-total {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid rgba(80, 200, 120, 0.5);
+            font-size: 1.2em;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+        }
+        .profit-positive {
+            color: #50c878;
+        }
+        .profit-negative {
+            color: #ff6b6b;
+        }
+        .guide-content {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        .guide-section {
+            margin-bottom: 25px;
+        }
+        .guide-section h4 {
+            color: #87ceeb;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(135, 206, 235, 0.3);
+        }
+        .guide-section ul, .guide-section ol {
+            margin: 0;
+            padding-left: 20px;
+        }
+        .guide-section li {
+            margin-bottom: 8px;
+            line-height: 1.6;
+        }
+        .guide-tip {
+            background: rgba(255, 215, 0, 0.1);
+            border-left: 3px solid #ffd700;
+            padding: 10px 15px;
+            margin-top: 10px;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.9em;
+        }
         .modal-overlay {
             display: none;
             position: fixed;
@@ -536,12 +839,17 @@
     <div class="container">
         <h1>🔨 FF14 クラフター利益計算ツール 
             <span class="header-icons">
+                <span class="header-icon" onclick="openGuide()" title="使い方ガイド">❓</span>
                 <span class="header-icon" onclick="openMemo()" title="メモ">📝</span>
                 <span class="header-icon" onclick="openBookmark()" title="ブックマーク">📁</span>
                 <span class="header-icon" onclick="openNpcManager()" title="NPC販売情報">🏪</span>
                 <span class="header-icon" onclick="openRecipeManager()" title="レシピ管理">📖</span>
             </span>
         </h1>
+
+        <!-- 利益計算ページ -->
+        <div id="calculatorPage" class="page">
+        <!-- 完成品設定 -->
 
         <!-- 基本設定 -->
         <div class="card">
@@ -576,7 +884,7 @@
         </div>
 
         <!-- 計算結果 -->
-        <div class="card result-card">
+        <div class="card result-card" id="resultCard">
             <h2>💰 計算結果（製作1回あたり）</h2>
             <div class="result-row">
                 <span class="result-label">売上（<span id="resultYield">1</span>個 × 単価）</span>
@@ -598,8 +906,46 @@
                 <span class="result-label">最終利益</span>
                 <span class="result-value"><span id="resultProfit">0</span> <span class="Gil">Gil</span></span>
             </div>
+            <button class="btn btn-procurement-start" onclick="startProcurement()">🛒 調達計画を立てる</button>
         </div>
-    </div>
+        </div><!-- 利益計算ページ終わり -->
+
+        <!-- 調達計画ページ -->
+        <div id="procurementPage" class="page hidden">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2>🛒 調達計画</h2>
+                    <button class="btn" onclick="backToCalculator()">← 利益計算に戻る</button>
+                </div>
+                <div class="procurement-summary-card">
+                    <div class="input-row" style="align-items: flex-end;">
+                        <div class="input-group">
+                            <label>欲しい個数</label>
+                            <input type="number" id="procurementWantCount" value="1" min="1" onchange="updateProcurementNeeds()">
+                        </div>
+                        <div style="color: #aaa; padding-bottom: 10px;">
+                            ÷ <span id="procurementYieldPer">1</span>個/回 = <strong id="procurementCraftCount">1</strong>回製作
+                        </div>
+                    </div>
+                    <div id="procurementProductInfo" style="margin-top: 10px; color: #ffd700;"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📦 必要素材</h2>
+                <div id="procurementMaterialList"></div>
+            </div>
+
+            <div class="card shopping-list-card" id="finalShoppingList" style="display: none;">
+                <h2>🛒 買い物リスト</h2>
+                <div id="shoppingListByWorld"></div>
+                <div class="shopping-total">
+                    <span>調達コスト合計</span>
+                    <span><span id="totalProcurementCost">0</span> Gil</span>
+                </div>
+                <div id="procurementProfitCalc" style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.2);"></div>
+            </div>
+        </div>
 
     <!-- メモモーダル -->
     <div class="modal-overlay" id="memoModal">
@@ -676,6 +1022,80 @@
         </div>
     </div>
 
+    <!-- 使い方ガイドモーダル -->
+    <div class="modal-overlay" id="guideModal">
+        <div class="modal modal-large">
+            <div class="modal-header">
+                <h3>❓ 使い方ガイド</h3>
+                <button class="modal-close" onclick="closeGuide()">✕</button>
+            </div>
+            <div class="guide-content">
+                <section class="guide-section">
+                    <h4>🎯 このツールでできること</h4>
+                    <ul>
+                        <li><strong>製作の利益計算</strong> - 完成品を売った時の利益を自動計算</li>
+                        <li><strong>自作 vs 購入の比較</strong> - 中間素材を自作した方が得か、マケボで買った方が得か判定</li>
+                        <li><strong>調達計画</strong> - 複数ワールドからの最安ルートを計算</li>
+                    </ul>
+                </section>
+
+                <section class="guide-section">
+                    <h4>📝 基本の使い方</h4>
+                    <ol>
+                        <li><strong>完成品を設定</strong><br>売値、1回の製作でできる個数、手数料を入力</li>
+                        <li><strong>素材を追加</strong><br>必要な素材名、個数、マケボ単価を入力</li>
+                        <li><strong>中間素材の場合</strong><br>「この素材は自作する」にチェックを入れて、下位素材を追加</li>
+                        <li><strong>結果を確認</strong><br>画面下部に利益が表示されます</li>
+                    </ol>
+                </section>
+
+                <section class="guide-section">
+                    <h4>🛒 調達計画の使い方</h4>
+                    <ol>
+                        <li>利益計算を入力後、「🛒 調達計画を立てる」ボタンをクリック</li>
+                        <li>欲しい完成品の個数を入力</li>
+                        <li>各素材の調達先（ワールド、単価、個数）を追加</li>
+                        <li>自動で最安ルートを計算、買い物リストを表示</li>
+                    </ol>
+                    <div class="guide-tip">
+                        💡 <strong>単価優先 vs 余り最小</strong><br>
+                        ・単価優先：安い出品から順に買う（余りが出やすい）<br>
+                        ・余り最小：余りが最小になる組み合わせ（支払い総額が安くなることも）
+                    </div>
+                </section>
+
+                <section class="guide-section">
+                    <h4>🏪 便利機能</h4>
+                    <ul>
+                        <li><strong>📝 メモ</strong> - 自由にメモを残せます</li>
+                        <li><strong>📁 ブックマーク</strong> - 入力内容を保存/復元</li>
+                        <li><strong>🏪 NPC販売情報</strong> - NPC販売価格を登録すると自動で安い方を採用</li>
+                        <li><strong>📖 レシピ管理</strong> - よく使うレシピを保存</li>
+                    </ul>
+                </section>
+
+                <section class="guide-section">
+                    <h4>📚 用語解説</h4>
+                    <ul>
+                        <li><strong>手数料</strong> - マケボ販売時のリテイナー手数料（通常5%）</li>
+                        <li><strong>製作個数</strong> - 1回の製作で完成品が何個できるか</li>
+                        <li><strong>マケボ単価</strong> - マーケットボードでの1個あたりの価格</li>
+                        <li><strong>手持ち</strong> - 既に持っている素材の数（調達計画で使用）</li>
+                    </ul>
+                </section>
+
+                <section class="guide-section">
+                    <h4>⚠️ 注意事項</h4>
+                    <ul>
+                        <li>価格データは自動取得されません。マケボで確認して入力してください</li>
+                        <li>保存データはお使いのブラウザに保存されます（他のブラウザ/端末では見れません）</li>
+                        <li>ブラウザのデータを削除すると保存内容も消えます</li>
+                    </ul>
+                </section>
+            </div>
+        </div>
+    </div>
+
     <!-- レシピ管理モーダル -->
     <div class="modal-overlay" id="recipeModal">
         <div class="modal modal-large">
@@ -695,6 +1115,691 @@
     <script>
         let materialId = 0;
         let subMaterialId = 0;
+        let procurementListingId = 0;
+        let procurementData = null;  // 調達計画用データ
+
+        // ページ切り替え
+        function startProcurement() {
+            // 利益計算ページのデータを収集
+            procurementData = collectProcurementData();
+            if (!procurementData.materials.length) {
+                alert('素材を追加してください');
+                return;
+            }
+            
+            // 調達ページを構築
+            buildProcurementPage();
+            
+            // ページ切り替え
+            document.getElementById('calculatorPage').classList.add('hidden');
+            document.getElementById('procurementPage').classList.remove('hidden');
+        }
+
+        function backToCalculator() {
+            document.getElementById('procurementPage').classList.add('hidden');
+            document.getElementById('calculatorPage').classList.remove('hidden');
+        }
+
+        // 利益計算ページからデータを収集
+        function collectProcurementData() {
+            const data = {
+                productName: document.getElementById('productName').value || '完成品',
+                sellPrice: parseInt(document.getElementById('sellPrice').value) || 0,
+                productYield: parseInt(document.getElementById('productYield').value) || 1,
+                feeRate: parseFloat(document.getElementById('feeRate').value) || 5,
+                materials: []
+            };
+
+            document.querySelectorAll('.material-item').forEach(mat => {
+                const matData = {
+                    name: mat.querySelector('.mat-name')?.value || '素材',
+                    qtyPerCraft: parseInt(mat.querySelector('.mat-qty').value) || 0,
+                    marketPrice: parseInt(mat.querySelector('.mat-price').value) || 0,
+                    isCraft: mat.querySelector('.craft-check')?.checked || false,
+                    craftYield: parseInt(mat.querySelector('.craft-yield')?.value) || 1,
+                    subMaterials: []
+                };
+
+                if (matData.isCraft) {
+                    mat.querySelectorAll('.sub-material-item').forEach(sub => {
+                        matData.subMaterials.push({
+                            name: sub.querySelector('.sub-name')?.value || '下位素材',
+                            qtyPerCraft: parseInt(sub.querySelector('.sub-qty').value) || 0,
+                            marketPrice: parseInt(sub.querySelector('.sub-price').value) || 0
+                        });
+                    });
+                }
+
+                if (matData.qtyPerCraft > 0) {
+                    data.materials.push(matData);
+                }
+            });
+
+            return data;
+        }
+
+        // 調達ページを構築
+        function buildProcurementPage() {
+            const yieldPer = procurementData.productYield;
+            document.getElementById('procurementYieldPer').textContent = yieldPer;
+            document.getElementById('procurementWantCount').value = 1;
+            document.getElementById('procurementProductInfo').textContent = 
+                `${procurementData.productName}（売値: ${procurementData.sellPrice.toLocaleString()} Gil/個）`;
+            
+            procurementListingId = 0;
+            updateProcurementNeeds();
+        }
+
+        // 必要数を更新して調達入力エリアを構築
+        function updateProcurementNeeds() {
+            const wantCount = parseInt(document.getElementById('procurementWantCount').value) || 1;
+            const yieldPer = procurementData.productYield;
+            const craftCount = Math.ceil(wantCount / yieldPer);  // 製作回数（切り上げ）
+            
+            document.getElementById('procurementCraftCount').textContent = craftCount;
+            
+            // 全素材の必要数を計算（下位素材も展開）
+            const allMaterials = [];
+            
+            procurementData.materials.forEach(mat => {
+                const matNeed = mat.qtyPerCraft * craftCount;
+                
+                if (mat.isCraft && mat.subMaterials.length > 0) {
+                    // 中間素材を自作する場合、下位素材を展開
+                    const craftTimes = Math.ceil(matNeed / mat.craftYield);
+                    mat.subMaterials.forEach(sub => {
+                        const existing = allMaterials.find(m => m.name === sub.name);
+                        const subNeed = sub.qtyPerCraft * craftTimes;
+                        if (existing) {
+                            existing.need += subNeed;
+                        } else {
+                            allMaterials.push({
+                                name: sub.name,
+                                need: subNeed,
+                                marketPrice: sub.marketPrice,
+                                listings: []
+                            });
+                        }
+                    });
+                } else {
+                    // 購入する素材
+                    const existing = allMaterials.find(m => m.name === mat.name);
+                    if (existing) {
+                        existing.need += matNeed;
+                    } else {
+                        allMaterials.push({
+                            name: mat.name,
+                            need: matNeed,
+                            marketPrice: mat.marketPrice,
+                            listings: []
+                        });
+                    }
+                }
+            });
+            
+            // 既存のリスティングを保持
+            const listEl = document.getElementById('procurementMaterialList');
+            const existingListings = {};
+            listEl.querySelectorAll('.procurement-material-item').forEach(item => {
+                const name = item.dataset.materialName;
+                existingListings[name] = Array.from(item.querySelectorAll('.procurement-listing')).map(l => ({
+                    world: l.dataset.world,
+                    price: parseInt(l.dataset.price),
+                    qty: parseInt(l.dataset.qty)
+                }));
+            });
+            
+            // 素材リストを構築
+            listEl.innerHTML = allMaterials.map(mat => {
+                const npcInfo = getNpcInfo(mat.name);
+                let npcHint = '';
+                if (npcInfo?.type === 'npc') {
+                    npcHint = `<span style="color: #50c878; margin-left: 10px;">💡 NPC: ${npcInfo.price} Gil</span>`;
+                }
+                
+                const matId = mat.name.replace(/[^a-zA-Z0-9]/g, '_');
+                
+                return `
+                    <div class="procurement-material-item" data-material-name="${escapeHtml(mat.name)}" data-need="${mat.need}" id="proc-mat-${matId}">
+                        <div class="procurement-material-header">
+                            <h4>${escapeHtml(mat.name)} ${npcHint}</h4>
+                            <div class="procurement-material-counts">
+                                <span class="procurement-material-need">必要: ${mat.need}個</span>
+                                <span class="procurement-material-stock">
+                                    手持ち: <input type="number" class="stock-input" value="0" min="0" onchange="updateStockAndRecalc('${escapeHtml(mat.name)}')" style="width: 60px;">個
+                                </span>
+                                <span class="procurement-material-tobuy" id="tobuy-${matId}">→ 調達: ${mat.need}個</span>
+                            </div>
+                        </div>
+                        <div class="procurement-listings" id="proc-listings-${matId}"></div>
+                        <div class="input-row procurement-input-row">
+                            <div class="input-group">
+                                <input type="text" class="listing-world" placeholder="ワールド名">
+                            </div>
+                            <div class="input-group">
+                                <input type="text" inputmode="numeric" class="listing-price" placeholder="単価" oninput="this.value = normalizeNumber(this.value)">
+                            </div>
+                            <div class="input-group">
+                                <input type="number" class="listing-qty" placeholder="個数" min="1">
+                            </div>
+                            <button class="btn btn-add" onclick="addProcurementListing(this, '${escapeHtml(mat.name)}')">追加</button>
+                        </div>
+                        <div class="procurement-result" id="proc-result-${matId}"></div>
+                    </div>
+                `;
+            }).join('');
+            
+            // 既存のリスティングを復元
+            allMaterials.forEach(mat => {
+                const existing = existingListings[mat.name];
+                if (existing) {
+                    existing.forEach(l => {
+                        addProcurementListingDirect(mat.name, l.world, l.price, l.qty);
+                    });
+                }
+            });
+            
+            calculateAllProcurement();
+        }
+
+        // 調達先を追加
+        function addProcurementListing(btn, materialName) {
+            const row = btn.closest('.procurement-input-row');
+            const world = row.querySelector('.listing-world').value.trim();
+            const price = parseInt(row.querySelector('.listing-price').value) || 0;
+            const qty = parseInt(row.querySelector('.listing-qty').value) || 0;
+            
+            if (!world || price <= 0 || qty <= 0) {
+                alert('ワールド名、単価、個数を入力してください');
+                return;
+            }
+            
+            addProcurementListingDirect(materialName, world, price, qty);
+            
+            // 入力欄をクリア
+            row.querySelector('.listing-world').value = '';
+            row.querySelector('.listing-price').value = '';
+            row.querySelector('.listing-qty').value = '';
+            
+            calculateAllProcurement();
+        }
+
+        function addProcurementListingDirect(materialName, world, price, qty) {
+            const matId = materialName.replace(/[^a-zA-Z0-9]/g, '_');
+            const listingsEl = document.getElementById(`proc-listings-${matId}`);
+            if (!listingsEl) return;
+            
+            const id = procurementListingId++;
+            const html = `
+                <div class="procurement-listing" id="proc-listing-${id}" data-price="${price}" data-qty="${qty}" data-world="${escapeHtml(world)}">
+                    <div class="listing-info">
+                        <strong>${escapeHtml(world)}</strong>: ${price.toLocaleString()} Gil × ${qty}個 = ${(price * qty).toLocaleString()} Gil
+                    </div>
+                    <span class="listing-status" id="proc-status-${id}"></span>
+                    <button class="btn btn-remove" onclick="removeProcurementListing(${id})" style="padding: 4px 8px;">✕</button>
+                </div>
+            `;
+            listingsEl.insertAdjacentHTML('beforeend', html);
+        }
+
+        // 調達先を削除
+        function removeProcurementListing(id) {
+            document.getElementById(`proc-listing-${id}`)?.remove();
+            calculateAllProcurement();
+        }
+
+        // 手持ち在庫更新時の再計算
+        function updateStockAndRecalc(materialName) {
+            calculateAllProcurement();
+        }
+
+        // 素材の選択モードを保持
+        const materialModes = {};  // { materialName: 'unit' | 'total' }
+
+        // モード切り替え
+        function setMaterialMode(materialName, mode) {
+            materialModes[materialName] = mode;
+            calculateAllProcurement();
+        }
+
+        // 余り最小の組み合わせを探す（出品は丸ごと買う前提）
+        function findMinWasteCombination(listings, toBuy) {
+            if (listings.length === 0) {
+                return { selected: [], paid: 0, remaining: toBuy, waste: 0 };
+            }
+            
+            // 出品数が多い場合は計算量が爆発するので、上限を設ける
+            const maxListings = 15;
+            const targetListings = listings.length > maxListings 
+                ? [...listings].sort((a, b) => a.price - b.price).slice(0, maxListings)
+                : listings;
+            
+            const n = targetListings.length;
+            let bestResult = null;
+            
+            // 全組み合わせを試す（2^n通り）
+            for (let mask = 1; mask < (1 << n); mask++) {
+                let totalQty = 0;
+                let totalPaid = 0;
+                const selected = [];
+                
+                for (let i = 0; i < n; i++) {
+                    if (mask & (1 << i)) {
+                        const listing = targetListings[i];
+                        totalQty += listing.qty;
+                        totalPaid += listing.price * listing.qty;
+                        selected.push({ ...listing, useQty: listing.qty, buyQty: listing.qty });
+                    }
+                }
+                
+                // 必要数を満たしているか
+                if (totalQty >= toBuy) {
+                    const waste = totalQty - toBuy;
+                    
+                    // より良い結果かチェック（余り最小優先、同じなら総額最小）
+                    if (!bestResult || 
+                        waste < bestResult.waste || 
+                        (waste === bestResult.waste && totalPaid < bestResult.paid)) {
+                        
+                        // useQtyを正しく設定（実際に使う数）
+                        let remaining = toBuy;
+                        selected.forEach(s => {
+                            s.useQty = Math.min(s.qty, remaining);
+                            remaining -= s.useQty;
+                        });
+                        
+                        bestResult = {
+                            selected: selected,
+                            paid: totalPaid,
+                            remaining: 0,
+                            waste: waste
+                        };
+                    }
+                }
+            }
+            
+            // 全ての組み合わせでも必要数を満たせない場合
+            if (!bestResult) {
+                let totalQty = 0;
+                let totalPaid = 0;
+                const selected = [];
+                
+                targetListings.forEach(listing => {
+                    totalQty += listing.qty;
+                    totalPaid += listing.price * listing.qty;
+                    selected.push({ ...listing, useQty: listing.qty, buyQty: listing.qty });
+                });
+                
+                bestResult = {
+                    selected: selected,
+                    paid: totalPaid,
+                    remaining: Math.max(0, toBuy - totalQty),
+                    waste: 0
+                };
+            }
+            
+            return bestResult;
+        }
+
+        // 単価優先ルートを計算（必要数だけ買う）
+        function calcUnitPriorityRoute(listings, toBuy) {
+            let remaining = toBuy;
+            let cost = 0;
+            let totalBought = 0;
+            const selected = [];
+            
+            // 単価順にソート
+            const sorted = [...listings].sort((a, b) => a.price - b.price);
+            
+            sorted.forEach(listing => {
+                if (remaining > 0) {
+                    const buyQty = Math.min(listing.qty, remaining);
+                    remaining -= buyQty;
+                    cost += listing.price * buyQty;
+                    totalBought += buyQty;
+                    selected.push({ ...listing, buyQty });
+                }
+            });
+            
+            return { cost, remaining, totalBought, selected, waste: 0 };
+        }
+
+        // 総額優先ルートを計算（出品を丸ごと買う前提で最小総額を探す）
+        function calcTotalPriorityRoute(listings, toBuy) {
+            if (listings.length === 0) return { cost: 0, remaining: toBuy, totalBought: 0, selected: [], waste: 0 };
+            
+            // 動的計画法で最小総額を探す
+            // ただし出品数が多いと計算量が爆発するので、貪欲法でシンプルに
+            
+            // 方針: 必要数を満たす組み合わせの中で、支払い総額が最小のものを探す
+            // 出品を「丸ごと買う」か「必要数だけ買う」の選択肢がある
+            
+            const sorted = [...listings].sort((a, b) => a.price - b.price);
+            
+            // まず、最小個数で必要数を満たせる組み合わせを探す（余りを最小化）
+            let bestResult = null;
+            
+            // 全組み合わせを試す（出品数が少ない場合のみ実用的）
+            const n = sorted.length;
+            if (n <= 10) {
+                // 各出品について「買わない」「必要数だけ」「全部」の3択
+                // 計算量削減のため、シンプルに貪欲法を使う
+            }
+            
+            // 貪欲法: 単価順に、各出品で「全部買う」vs「必要数だけ」を比較
+            let remaining = toBuy;
+            let cost = 0;
+            let waste = 0;
+            const selected = [];
+            
+            sorted.forEach(listing => {
+                if (remaining <= 0) return;
+                
+                if (listing.qty <= remaining) {
+                    // 出品数 <= 必要数 → 全部買う
+                    cost += listing.price * listing.qty;
+                    remaining -= listing.qty;
+                    selected.push({ ...listing, buyQty: listing.qty, buyAll: true });
+                } else {
+                    // 出品数 > 必要数 → 必要数だけ買う or 全部買うか判断
+                    // 必要数だけ買う場合のコスト
+                    const partialCost = listing.price * remaining;
+                    // 全部買う場合のコスト
+                    const fullCost = listing.price * listing.qty;
+                    
+                    // 総額優先なので必要数だけ買う
+                    cost += partialCost;
+                    selected.push({ ...listing, buyQty: remaining, buyAll: false });
+                    remaining = 0;
+                }
+            });
+            
+            // 余りを計算
+            selected.forEach(s => {
+                if (s.buyAll) {
+                    // この計算は単価優先と同じになるので、別のアプローチが必要
+                }
+            });
+            
+            return { cost, remaining, totalBought: toBuy - remaining, selected, waste };
+        }
+
+        // 総額最小ルートを計算（出品を丸ごと買う場合の総額で比較）
+        function calcMinTotalRoute(listings, toBuy) {
+            if (listings.length === 0 || toBuy === 0) {
+                return { cost: 0, remaining: toBuy, selected: [], waste: 0, totalPaid: 0 };
+            }
+            
+            // 各出品を丸ごと買う前提で、総額が最小になる組み合わせを探す
+            // ナップサック問題的だが、シンプルに貪欲法で
+            
+            // 戦略: 「その出品を丸ごと買った場合の総額」を基準にソート
+            // ただし、必要数を超えた分は無駄なので、効率を考慮
+            
+            const sorted = [...listings].sort((a, b) => a.price - b.price);
+            
+            // パターン1: 単価優先（必要数だけ買う）
+            let remaining1 = toBuy;
+            let paid1 = 0;
+            let waste1 = 0;
+            const selected1 = [];
+            
+            sorted.forEach(listing => {
+                if (remaining1 > 0) {
+                    const buyQty = Math.min(listing.qty, remaining1);
+                    const actualBuy = listing.qty; // 丸ごと買う場合
+                    paid1 += listing.price * actualBuy;
+                    waste1 += actualBuy - buyQty;
+                    remaining1 -= buyQty;
+                    selected1.push({ ...listing, buyQty, actualBuy });
+                }
+            });
+            
+            // パターン2: 総額優先（必要数ぴったりに近づける）
+            // 出品を「使用個数」で並べて、総額が最小になる組み合わせ
+            let remaining2 = toBuy;
+            let paid2 = 0;
+            let waste2 = 0;
+            const selected2 = [];
+            
+            // 単価順に、必要数だけ買う（余りなし）
+            sorted.forEach(listing => {
+                if (remaining2 > 0) {
+                    const buyQty = Math.min(listing.qty, remaining2);
+                    paid2 += listing.price * buyQty;  // 必要数だけの支払い
+                    remaining2 -= buyQty;
+                    selected2.push({ ...listing, buyQty, actualBuy: buyQty });
+                }
+            });
+            waste2 = 0;  // 必要数だけ買うので余りなし
+            
+            return {
+                unitPriority: { paid: paid1, waste: waste1, remaining: remaining1, selected: selected1 },
+                totalPriority: { paid: paid2, waste: waste2, remaining: remaining2, selected: selected2 }
+            };
+        }
+
+        // 全素材の調達を計算
+        function calculateAllProcurement() {
+            const allSelected = [];
+            let totalCost = 0;
+            const shortages = [];
+            
+            document.querySelectorAll('.procurement-material-item').forEach(matEl => {
+                const materialName = matEl.dataset.materialName;
+                const need = parseInt(matEl.dataset.need);
+                const stock = parseInt(matEl.querySelector('.stock-input')?.value) || 0;
+                const toBuy = Math.max(0, need - stock);
+                const matId = materialName.replace(/[^a-zA-Z0-9]/g, '_');
+                const mode = materialModes[materialName] || 'total';  // デフォルトは総額優先
+                
+                // 調達必要数を表示更新
+                const toBuyEl = document.getElementById(`tobuy-${matId}`);
+                if (toBuyEl) {
+                    if (toBuy === 0) {
+                        toBuyEl.innerHTML = `→ <span style="color: #50c878;">✓ 足りてる！</span>`;
+                    } else {
+                        toBuyEl.textContent = `→ 調達: ${toBuy}個`;
+                    }
+                }
+                
+                // 出品リストを取得
+                const listings = Array.from(matEl.querySelectorAll('.procurement-listing')).map(el => ({
+                    id: el.id.replace('proc-listing-', ''),
+                    world: el.dataset.world,
+                    price: parseInt(el.dataset.price),
+                    qty: parseInt(el.dataset.qty),
+                    element: el
+                }));
+                
+                // 結果表示エリア
+                const resultEl = document.getElementById(`proc-result-${matId}`);
+                
+                if (toBuy === 0) {
+                    // 手持ちで足りてる
+                    listings.forEach(l => {
+                        l.element.classList.remove('selected', 'not-needed');
+                        l.element.classList.add('not-needed');
+                        const statusEl = document.getElementById(`proc-status-${l.id}`);
+                        statusEl.className = 'listing-status skip';
+                        statusEl.textContent = '不要';
+                    });
+                    resultEl.className = 'procurement-result';
+                    resultEl.innerHTML = `<span class="procurement-summary">✓ 手持ちで足りています</span>`;
+                    resultEl.style.display = 'block';
+                    return;
+                }
+                
+                if (listings.length === 0) {
+                    resultEl.style.display = 'none';
+                    return;
+                }
+                
+                // 2パターン計算
+                const sorted = [...listings].sort((a, b) => a.price - b.price);
+                
+                // パターン1: 単価優先（安い順に出品を丸ごと買う）
+                let unitRemaining = toBuy;
+                let unitPaid = 0;
+                let unitWaste = 0;
+                const unitSelected = [];
+                
+                sorted.forEach(listing => {
+                    if (unitRemaining > 0) {
+                        const useQty = Math.min(listing.qty, unitRemaining);
+                        unitPaid += listing.price * listing.qty;  // 出品丸ごと買う
+                        unitWaste += listing.qty - useQty;
+                        unitRemaining -= useQty;
+                        unitSelected.push({ ...listing, useQty, buyQty: listing.qty });
+                    }
+                });
+                
+                // パターン2: 余り最小（必要数を満たす組み合わせで余りが最小になるもの）
+                // 出品は丸ごと買う前提で、余りが最小になる組み合わせを探す
+                const minWasteResult = findMinWasteCombination(listings, toBuy);
+                
+                // 選択されたモードの結果を適用
+                const selectedResult = mode === 'unit' 
+                    ? { selected: unitSelected, paid: unitPaid, remaining: unitRemaining, waste: unitWaste }
+                    : { selected: minWasteResult.selected, paid: minWasteResult.paid, remaining: minWasteResult.remaining, waste: minWasteResult.waste };
+                
+                // 出品の表示を更新
+                listings.forEach(listing => {
+                    listing.element.classList.remove('selected', 'not-needed');
+                    const statusEl = document.getElementById(`proc-status-${listing.id}`);
+                    
+                    const sel = selectedResult.selected.find(s => s.id === listing.id);
+                    if (sel) {
+                        listing.element.classList.add('selected');
+                        statusEl.className = 'listing-status use';
+                        if (mode === 'unit') {
+                            statusEl.textContent = `✓ ${sel.buyQty}個買う（${sel.useQty}個使用）`;
+                        } else {
+                            statusEl.textContent = `✓ ${sel.buyQty}個`;
+                        }
+                        
+                        allSelected.push({
+                            material: materialName,
+                            world: listing.world,
+                            price: listing.price,
+                            qty: sel.buyQty
+                        });
+                    } else {
+                        listing.element.classList.add('not-needed');
+                        statusEl.className = 'listing-status skip';
+                        statusEl.textContent = '不要';
+                    }
+                });
+                
+                // 比較結果を表示
+                const hasShortage = selectedResult.remaining > 0;
+                if (hasShortage) {
+                    shortages.push({ material: materialName, shortage: selectedResult.remaining });
+                }
+                
+                let comparisonHtml = '';
+                const minWastePaid = minWasteResult.paid;
+                const minWasteWaste = minWasteResult.waste;
+                
+                // 2つのパターンが異なる場合のみ比較表示
+                if (unitPaid !== minWastePaid || unitWaste !== minWasteWaste) {
+                    const unitClass = mode === 'unit' ? 'mode-selected' : 'mode-option';
+                    const totalClass = mode === 'total' ? 'mode-selected' : 'mode-option';
+                    const betterMode = unitPaid < minWastePaid ? 'unit' : 'total';
+                    
+                    comparisonHtml = `
+                        <div class="procurement-comparison">
+                            <div class="comparison-option ${unitClass}" onclick="setMaterialMode('${escapeHtml(materialName)}', 'unit')">
+                                <div class="option-title">📦 単価優先${betterMode === 'unit' ? ' ✨' : ''}</div>
+                                <div class="option-detail">支払い総額: ${unitPaid.toLocaleString()} Gil</div>
+                                <div class="option-detail">余り: ${unitWaste}個</div>
+                            </div>
+                            <div class="comparison-option ${totalClass}" onclick="setMaterialMode('${escapeHtml(materialName)}', 'total')">
+                                <div class="option-title">🎯 余り最小${betterMode === 'total' ? ' ✨' : ''}</div>
+                                <div class="option-detail">支払い総額: ${minWastePaid.toLocaleString()} Gil</div>
+                                <div class="option-detail">余り: ${minWasteWaste}個</div>
+                            </div>
+                        </div>
+                        ${unitPaid !== minWastePaid ? `<div class="comparison-diff">💡 差額: ${Math.abs(unitPaid - minWastePaid).toLocaleString()} Gil</div>` : ''}
+                    `;
+                }
+                
+                resultEl.className = hasShortage ? 'procurement-result shortage' : 'procurement-result';
+                resultEl.innerHTML = hasShortage 
+                    ? `⚠️ あと${selectedResult.remaining}個足りません`
+                    : comparisonHtml || `<span class="procurement-summary">✓ 合計: ${selectedResult.paid.toLocaleString()} Gil</span>`;
+                resultEl.style.display = 'block';
+                
+                totalCost += selectedResult.paid;
+            });
+            
+            // 買い物リストを更新
+            updateShoppingList(allSelected, totalCost, shortages);
+        }
+
+        // 買い物リストを更新
+        function updateShoppingList(allSelected, totalCost, shortages) {
+            const shoppingCard = document.getElementById('finalShoppingList');
+            
+            if (allSelected.length === 0) {
+                shoppingCard.style.display = 'none';
+                return;
+            }
+            
+            shoppingCard.style.display = 'block';
+            
+            // ワールドごとにグループ化
+            const byWorld = {};
+            allSelected.forEach(item => {
+                if (!byWorld[item.world]) byWorld[item.world] = [];
+                byWorld[item.world].push(item);
+            });
+            
+            const listEl = document.getElementById('shoppingListByWorld');
+            listEl.innerHTML = Object.entries(byWorld).map(([world, items]) => {
+                const worldTotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+                return `
+                    <div class="shopping-world-group">
+                        <div class="shopping-world-name">📍 ${escapeHtml(world)}</div>
+                        ${items.map(i => `
+                            <div class="shopping-item">
+                                <span>${escapeHtml(i.material)} × ${i.qty}個</span>
+                                <span>${(i.price * i.qty).toLocaleString()} Gil</span>
+                            </div>
+                        `).join('')}
+                        <div style="text-align: right; color: #aaa; font-size: 0.9em; margin-top: 5px;">小計: ${worldTotal.toLocaleString()} Gil</div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('totalProcurementCost').textContent = totalCost.toLocaleString();
+            
+            // 利益計算
+            const wantCount = parseInt(document.getElementById('procurementWantCount').value) || 1;
+            const totalSales = wantCount * procurementData.sellPrice;
+            const fee = Math.floor(totalSales * (procurementData.feeRate / 100));
+            const netSales = totalSales - fee;
+            const profit = netSales - totalCost;
+            
+            const profitClass = profit >= 0 ? 'profit-positive' : 'profit-negative';
+            const profitIcon = profit >= 0 ? '✅' : '⚠️';
+            
+            let profitHtml = `
+                <div>売上: ${wantCount}個 × ${procurementData.sellPrice.toLocaleString()} Gil = ${totalSales.toLocaleString()} Gil</div>
+                <div>手数料(${procurementData.feeRate}%): -${fee.toLocaleString()} Gil</div>
+                <div>手取り: ${netSales.toLocaleString()} Gil</div>
+                <div style="font-size: 1.2em; margin-top: 10px;" class="${profitClass}">
+                    ${profitIcon} 利益: ${profit.toLocaleString()} Gil
+                    ${profit >= 0 ? '' : '（赤字！）'}
+                </div>
+            `;
+            
+            if (shortages.length > 0) {
+                profitHtml += `<div style="color: #ff6b6b; margin-top: 10px;">⚠️ 在庫不足: ${shortages.map(s => `${s.material}が${s.shortage}個`).join('、')}</div>`;
+            }
+            
+            document.getElementById('procurementProfitCalc').innerHTML = profitHtml;
+        }
 
         // 初期NPC素材データベース
         const defaultNpcData = {
@@ -907,19 +2012,20 @@
                 const matName = mat.querySelector('.mat-name')?.value.trim() || '';
                 
                 // NPC価格があれば安い方を採用
+                let effectivePrice = marketPrice;
+                let priceSource = '';
                 const npcInfo = getNpcInfo(matName);
                 const npcPrice = (npcInfo && npcInfo.type === 'npc') ? npcInfo.price : null;
-                const effectivePrice = (npcPrice !== null && npcPrice < marketPrice) ? npcPrice : marketPrice;
+                if (npcPrice !== null && npcPrice < marketPrice) {
+                    effectivePrice = npcPrice;
+                    priceSource = '（NPC価格で計算）';
+                }
                 
                 const buyCost = qty * effectivePrice;
                 
-                mat.querySelector('.buy-cost').textContent = buyCost.toLocaleString();
+                mat.querySelector('.buy-cost').textContent = Math.floor(buyCost).toLocaleString();
                 const buyNote = mat.querySelector('.buy-cost-note');
-                if (npcPrice !== null && npcPrice < marketPrice) {
-                    buyNote.textContent = '（NPC価格で計算）';
-                } else {
-                    buyNote.textContent = '';
-                }
+                buyNote.textContent = priceSource;
                 
                 const craftCheck = mat.querySelector('.craft-check');
                 const id = mat.id.replace('material-', '');
@@ -976,7 +2082,7 @@
                     // 購入
                     const buyClass = buyCostPerItem === minCost ? 'cheaper' : 'expensive';
                     const buyLabel = buyCostPerItem === minCost ? ' ← 最安！' : '';
-                    resultHtml += `<div class="comparison-item ${buyClass}">購入: ${buyCostPerItem.toLocaleString()} Gil/個${buyLabel}</div>`;
+                    resultHtml += `<div class="comparison-item ${buyClass}">購入: ${Math.floor(buyCostPerItem).toLocaleString()} Gil/個${buyLabel}</div>`;
                     
                     // 自作（マケボ購入）
                     const craftMarketClass = craftCostMarketPerItem === minCost ? 'cheaper' : 'expensive';
@@ -1288,6 +2394,15 @@
                 const wrapper = input.closest('.autocomplete-wrapper');
                 wrapper.querySelector('.autocomplete-list').classList.remove('active');
             }, 200);
+        }
+
+        // 使い方ガイド
+        function openGuide() {
+            document.getElementById('guideModal').classList.add('active');
+        }
+
+        function closeGuide() {
+            document.getElementById('guideModal').classList.remove('active');
         }
 
         // メモ機能
